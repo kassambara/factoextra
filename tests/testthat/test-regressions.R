@@ -1488,3 +1488,118 @@ test_that("Horn correlation mode is reproducible and seed-safe for princomp", {
   factoextra:::.parallel_analysis_threshold(pn, 2, seed = 31)
   expect_false(exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE))
 })
+
+test_that("fviz_contrib and fviz_cos2 work on ade4 dudi.acm and dudi.coa (#295)", {
+  skip_if_not_installed("ade4")
+
+  data("ours", package = "ade4")
+  acm <- ade4::dudi.acm(ours, scannf = FALSE)
+
+  for (choice in c("var", "ind")) {
+    expect_no_warning(p_contrib <- fviz_contrib(acm, choice = choice))
+    expect_s3_class(p_contrib, "ggplot")
+    expect_true(is.numeric(p_contrib$data$contrib))
+
+    expect_no_warning(p_cos2 <- fviz_cos2(acm, choice = choice))
+    expect_s3_class(p_cos2, "ggplot")
+    expect_true(is.numeric(p_cos2$data$cos2))
+
+    expect_s3_class(
+      fviz_contrib(acm, choice = choice, axes = 1:2, display = "heatmap"),
+      "ggplot"
+    )
+    expect_s3_class(
+      fviz_cos2(acm, choice = choice, axes = 1:2, display = "heatmap"),
+      "ggplot"
+    )
+  }
+
+  if (requireNamespace("FactoMineR", quietly = TRUE)) {
+    fm_mca <- FactoMineR::MCA(ours, ncp = Inf, graph = FALSE)
+    p_fm <- fviz_contrib(fm_mca, choice = "var")
+    p_ade <- fviz_contrib(acm, choice = "var")
+    expect_equal(
+      sort(p_ade$data$contrib),
+      sort(p_fm$data$contrib),
+      tolerance = 1e-8
+    )
+  }
+
+  var_res <- get_mca_var(acm)
+  ind_res <- get_mca_ind(acm)
+  for (res in list(var_res, ind_res)) {
+    expect_true(is.matrix(res$coord) && is.matrix(res$cos2) && is.matrix(res$contrib))
+  }
+
+  # Single-retained-axis ade4 objects (nf = 1) must preserve 2D matrix dims.
+  acm_1 <- ade4::dudi.acm(ours, scannf = FALSE, nf = 1)
+  var_1 <- get_mca_var(acm_1)
+  ind_1 <- get_mca_ind(acm_1)
+  expect_true(is.matrix(var_1$contrib) && ncol(var_1$contrib) == 1L)
+  expect_true(is.matrix(ind_1$contrib) && ncol(ind_1$contrib) == 1L)
+  expect_s3_class(fviz_contrib(acm_1, choice = "var"), "ggplot")
+
+  data("housetasks", package = "factoextra")
+  coa <- ade4::dudi.coa(housetasks, scannf = FALSE, nf = 2)
+  for (choice in c("col", "row")) {
+    expect_no_warning(p_ca_contrib <- fviz_contrib(coa, choice = choice))
+    expect_s3_class(p_ca_contrib, "ggplot")
+    expect_true(is.numeric(p_ca_contrib$data$contrib))
+
+    expect_no_warning(p_ca_cos2 <- fviz_cos2(coa, choice = choice))
+    expect_s3_class(p_ca_cos2, "ggplot")
+    expect_true(is.numeric(p_ca_cos2$data$cos2))
+
+    expect_s3_class(
+      fviz_contrib(coa, choice = choice, axes = 1:2, display = "heatmap"),
+      "ggplot"
+    )
+  }
+
+  col_res <- get_ca_col(coa)
+  row_res <- get_ca_row(coa)
+  for (res in list(col_res, row_res)) {
+    expect_true(is.matrix(res$coord) && is.matrix(res$cos2) && is.matrix(res$contrib))
+  }
+
+  coa_1 <- ade4::dudi.coa(housetasks, scannf = FALSE, nf = 1)
+  expect_true(is.matrix(get_ca_col(coa_1)$contrib))
+  expect_true(is.matrix(get_ca_row(coa_1)$contrib))
+  expect_s3_class(fviz_contrib(coa_1, choice = "col"), "ggplot")
+})
+
+test_that("facto_summarize handles data.frame metric tables on a single axis (#295)", {
+  coord_df <- data.frame(Dim.1 = c(1, 2, 3), Dim.2 = c(0.5, 0.5, 0.5),
+                         row.names = c("a", "b", "c"))
+  cos2_df <- data.frame(Dim.1 = c(0.8, 0.6, 0.4), Dim.2 = c(0.2, 0.4, 0.6),
+                        row.names = c("a", "b", "c"))
+  contrib_df <- data.frame(Dim.1 = c(10, 30, 60), Dim.2 = c(20, 40, 40),
+                           row.names = c("a", "b", "c"))
+  obj <- structure(
+    list(
+      eig = data.frame(eigenvalue = c(2, 1)),
+      ind = list(coord = coord_df, cos2 = cos2_df, contrib = contrib_df),
+      var = list(coord = coord_df, cos2 = cos2_df, contrib = contrib_df)
+    ),
+    class = "factoextra_pca"
+  )
+
+  expect_no_warning(
+    s_contrib <- facto_summarize(obj, element = "var", result = "contrib", axes = 1)
+  )
+  expect_true(is.numeric(s_contrib$contrib))
+  expect_equal(s_contrib$contrib, c(10, 30, 60))
+
+  expect_no_warning(
+    s_cos2 <- facto_summarize(obj, element = "var", result = "cos2", axes = 1)
+  )
+  expect_true(is.numeric(s_cos2$cos2))
+  expect_equal(s_cos2$cos2, c(0.8, 0.6, 0.4))
+
+  expect_no_warning(
+    s_all <- facto_summarize(obj, element = "var",
+                             result = c("coord", "cos2", "contrib"), axes = 1)
+  )
+  expect_true(all(c("name", "Dim.1", "coord", "cos2", "contrib") %in% colnames(s_all)))
+  expect_true(is.numeric(s_all$cos2) && is.numeric(s_all$contrib))
+})
