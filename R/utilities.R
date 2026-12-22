@@ -1415,3 +1415,28 @@ map_factominer_legacy_names <- function(X, names, element = c("quali.var", "qual
 f_pca <- function(X, graph = FALSE){
   FactoMineR::PCA(X, graph = FALSE)
 }
+
+# Extract coord, contrib, and cos2 as numeric matrices for ade4 dudi objects
+# (dudi.coa and dudi.acm), preserving dimensions when nf == 1.
+.get_ade4_dudi_results <- function(res, element = c("col", "row")){
+  if (!requireNamespace("ade4", quietly = TRUE)) {
+    stop("ade4 package needed for this function to work. Please install it.")
+  }
+  element <- match.arg(element)
+  is_col <- identical(element, "col")
+  coord <- as.matrix(if (is_col) res$co else res$li)
+  n_dim <- ncol(coord)
+  inertia <- ade4::inertia.dudi(res, row.inertia = !is_col, col.inertia = is_col)
+  rel <- as.matrix(if (is_col) inertia$col.rel else inertia$row.rel)[, seq_len(n_dim), drop = FALSE]
+  abs_inertia <- as.matrix(if (is_col) inertia$col.abs else inertia$row.abs)[, seq_len(n_dim), drop = FALSE]
+  vv <- as.character(utils::packageVersion("ade4"))
+  if (utils::compareVersion(vv, "1.7.4") > 0) {
+    cos2 <- abs(rel / 100)
+    contrib <- abs_inertia
+  } else {
+    cos2 <- abs(rel / 10000)
+    contrib <- abs_inertia / 100
+  }
+  colnames(coord) <- colnames(cos2) <- colnames(contrib) <- paste0("Dim.", seq_len(n_dim))
+  list(coord = coord, contrib = contrib, cos2 = cos2)
+}

@@ -95,26 +95,8 @@ get_mca_var <- function(res.mca, element = c( "var", "mca.cor", "quanti.sup")){
   }
   # ade4 package
   else if(inherits(res.mca, "acm") && inherits(res.mca, "dudi")){
-    if (!requireNamespace("ade4", quietly = TRUE)) {
-      stop("ade4 package needed for this function to work. Please install it.")
-    }
     if(choice == "var"){
-    coord <- res.mca$co
-    inertia <- ade4::inertia.dudi(res.mca, row.inertia = FALSE, col.inertia = TRUE)
-    vv <- as.character(utils::packageVersion("ade4"))
-    cc <- utils::compareVersion(vv, "1.7.4") > 0
-    if(cc){
-      # "v>1.7.4"
-      cos2 <- abs(inertia$col.rel/100)[, seq_len(ncol(coord))]
-      contrib <- (inertia$col.abs)[, seq_len(ncol(coord))]
-    }
-    # v<=1.7.4
-    else {
-      cos2 <- abs(inertia$col.rel/10000)[, seq_len(ncol(coord))]
-      contrib <- (inertia$col.abs/100)[, seq_len(ncol(coord))]
-    }
-    colnames(coord) <- colnames(cos2) <- colnames(contrib) <- paste0("Dim.", seq_len(ncol(coord))) 
-    vars <- list(coord = coord, contrib = contrib, cos2 = cos2)
+      vars <- .get_ade4_dudi_results(res.mca, "col")
     }
     else{
       vars <- list()
@@ -149,25 +131,7 @@ get_mca_ind <- function(res.mca){
   if(inherits(res.mca, c("MCA"))) ind <- res.mca$ind
   # ade4 package
   else if(inherits(res.mca, "acm") && inherits(res.mca, "dudi")){
-    if (!requireNamespace("ade4", quietly = TRUE)) {
-      stop("ade4 package needed for this function to work. Please install it.")
-    }
-    coord <- res.mca$li
-    inertia <- ade4::inertia.dudi(res.mca, row.inertia = TRUE, col.inertia = FALSE)
-    vv <- as.character(utils::packageVersion("ade4"))
-    cc <- utils::compareVersion(vv, "1.7.4") > 0
-    if(cc){
-      # "v>1.7.4"
-      cos2 <- abs(inertia$row.rel/100)[, seq_len(ncol(coord))]
-      contrib <- (inertia$row.abs)[, seq_len(ncol(coord))]
-    }
-    # v<=1.7.4
-    else {
-      cos2 <- abs(inertia$row.rel/10000)[, seq_len(ncol(coord))]
-      contrib <- (inertia$row.abs/100)[, seq_len(ncol(coord))]
-    }
-    colnames(coord) <- colnames(cos2) <- colnames(contrib) <- paste0("Dim.", seq_len(ncol(coord))) 
-    ind <- list(coord = coord, contrib = contrib, cos2 = cos2)
+    ind <- .get_ade4_dudi_results(res.mca, "row")
   }
   # ExPosition package
   else if (inherits(res.mca, "expoOutput") && inherits(res.mca$ExPosition.Data, "epMCA")){

@@ -171,7 +171,8 @@ facto_summarize <- function(X, element, node.level = 1, group.names,
       cos2 <- rowSums(cos2, na.rm=TRUE)
     } else {
       # Single axis - convert to vector to ensure column name is 'cos2'
-      cos2 <- as.vector(cos2)
+      # Coerce via matrix first so a 1-column data.frame flattens properly.
+      cos2 <- as.vector(as.matrix(cos2))
     }
     res <- cbind(res, cos2 = cos2)
   }
@@ -189,7 +190,8 @@ facto_summarize <- function(X, element, node.level = 1, group.names,
       contrib <- rowSums(contrib) / sum(eig)
     } else {
       # Single axis - convert to vector to ensure column name is 'contrib'
-      contrib <- as.vector(contrib)
+      # Coerce via matrix first so a 1-column data.frame flattens properly.
+      contrib <- as.vector(as.matrix(contrib))
     }
     res <- cbind(res, contrib = contrib)
   }
@@ -286,7 +288,7 @@ facto_summarize <- function(X, element, node.level = 1, group.names,
   if(is.null(m))
     stop("'", result, "' is not available for element = '", element, "'.", call. = FALSE)
   axes <- .validate_axis_indices(axes, ndim = ncol(elmt$coord))
-  m <- m[, axes, drop = FALSE]
+  m <- as.matrix(m)[, axes, drop = FALSE]
   colnames(m) <- paste0("Dim", axes)
   nm <- rownames(elmt$coord)
   if(is.null(nm)) nm <- as.character(seq_len(nrow(m)))

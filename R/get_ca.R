@@ -108,25 +108,7 @@ get_ca_col <- function(res.ca){
   }
   # ade4 package
   else if(inherits(res.ca, "coa") && inherits(res.ca, "dudi")){
-    if (!requireNamespace("ade4", quietly = TRUE)) {
-      stop("ade4 package needed for this function to work. Please install it.")
-    }
-    coord <- res.ca$co
-    inertia <- ade4::inertia.dudi(res.ca, row.inertia = FALSE, col.inertia = TRUE)
-    vv <- as.character(utils::packageVersion("ade4"))
-    cc <- utils::compareVersion(vv, "1.7.4") > 0
-    if(cc){
-      # "v>1.7.4"
-      cos2 <- abs(inertia$col.rel/100)[, seq_len(ncol(coord))]
-      contrib <- (inertia$col.abs)[, seq_len(ncol(coord))]
-    }
-    # v<=1.7.4
-    else {
-    cos2 <- abs(inertia$col.rel/10000)[, seq_len(ncol(coord))]
-    contrib <- (inertia$col.abs/100)[, seq_len(ncol(coord))]
-    }
-    colnames(coord) <- colnames(cos2) <- colnames(contrib) <- paste0("Dim.", seq_len(ncol(coord))) 
-    cols <- list(coord = coord, contrib = contrib, cos2 = cos2, inertia = NA)
+    cols <- c(.get_ade4_dudi_results(res.ca, "col"), list(inertia = NA))
   }
   # ExPosition package
   else if (inherits(res.ca, "expoOutput") && inherits(res.ca$ExPosition.Data, "epCA")) {
@@ -194,25 +176,7 @@ get_ca_row <- function(res.ca){
   
   # ade4 package
   else if(inherits(res.ca, "coa") && inherits(res.ca, "dudi")){
-    if (!requireNamespace("ade4", quietly = TRUE)) {
-      stop("ade4 package needed for this function to work. Please install it.")
-    }
-    coord <- res.ca$li
-    inertia <- ade4::inertia.dudi(res.ca, row.inertia = TRUE, col.inertia = FALSE)
-    vv <- as.character(utils::packageVersion("ade4"))
-    cc <- utils::compareVersion(vv, "1.7.4") > 0
-    if(cc){
-      # "v>1.7.4"
-      cos2 <- abs(inertia$row.rel/100)[, seq_len(ncol(coord))]
-      contrib <- (inertia$row.abs)[, seq_len(ncol(coord))]
-    }
-    # v<=1.7.4
-    else {
-      cos2 <- abs(inertia$row.rel/10000)[, seq_len(ncol(coord))]
-      contrib <- (inertia$row.abs/100)[, seq_len(ncol(coord))]
-    }
-    colnames(coord) <- colnames(cos2) <- colnames(contrib) <- paste0("Dim.", seq_len(ncol(coord))) 
-    row <- list(coord = coord, contrib = contrib, cos2 = cos2, inertia = NA)
+    row <- c(.get_ade4_dudi_results(res.ca, "row"), list(inertia = NA))
   }
   # ExPosition package
   else if (inherits(res.ca, "expoOutput") && inherits(res.ca$ExPosition.Data, "epCA")) {
